@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Double Gap Puzzle</title>
+<style>
+  body {
+    font-family: 'Cairo', Arial, sans-serif;
+    background: linear-gradient(135deg, #1e222b 0%, #23273a 100%);
+    min-height: 100vh;
+    margin: 0;
+    overflow: hidden;
+  }
+  .center-viewport {
+    position: fixed;
+    left: 0; top: 0; right: 0; bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+  }
+  .container {
+    background: #23273a;
+    border-radius: 20px;
+    box-shadow: 0 8px 32px #000a;
+    padding: 30px 34px;
+    text-align: center;
+    min-width: 320px;
+    user-select: none;
+  }
+  h1 {
+    color: #F5F7FA;
+    margin-bottom: 18px;
+    font-weight: 900;
+    font-size: 2rem;
+  }
+  .controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    background: linear-gradient(90deg, #394867 40%, #222738 100%);
+    color: #F5F7FA;
+    border: none;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.18s, color 0.18s;
+    box-shadow: 0 2px 7px #0002;
+    letter-spacing: 0.5px;
+  }
+  .btn:hover {
+    background: linear-gradient(90deg, #222738 40%, #394867 100%);
+    color: #7ee787;
+  }
+  .move-counter, .timer {
+    font-size: 16px;
+    color: #7ee787;
+    font-family: 'Cairo', Arial, sans-serif;
+    font-weight: bold;
+    background: #23273a;
+    border-radius: 8px;
+    padding: 5px 10px;
+    box-shadow: 0 1px 4px #0002;
+    border: 1px solid #39486760;
+    min-width: 70px;
+    text-align: center;
+    margin-bottom: 2px;
+    letter-spacing: 0.2px;
+  }
+  .timer { color: #e7c35e; margin: 0; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    gap: 1.5%;
+    margin: 22px auto 0 auto;
+    position: relative;
+    background: #23273a;
+    border-radius: 14px;
+    padding: 7px;
+    box-shadow: 0 2px 12px #0005;
+    width: min(90vw, 600px);
+    height: min(90vw, 600px);
+  }
+  .tile, .empty, .option {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 11px;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 0 2px 8px #0006;
+    border: 2px solid #25293c;
+    outline: none;
+    position: relative;
+    aspect-ratio: 1;
+    font-size: calc(min(80px, 6vw));
+  }
+  .tile {
+    background: linear-gradient(135deg, #394867 70%, #222738 100%);
+    color: #F5F7FA;
+    font-weight: bold;
+    transition: transform 0.15s, background 0.15s, color 0.15s;
+  }
+  .tile:hover {
+    transform: scale(1.05) rotate(-2deg);
+    background: linear-gradient(135deg, #7ee787 80%, #394867 100%);
+    color: #222738;
+  }
+  .tile.selected {
+    background: #e7c35e;
+    color: #222738;
+    border: 2px solid #7ee787;
+  }
+  .empty {
+    background: #282c38;
+    border: 2px dashed #39486770;
+  }
+  .option {
+    position: absolute;
+    background: rgba(126, 231, 135, 0.25);
+    border-radius: 9px;
+    border: 2px solid #7ee787;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    left: 0; top: 0;
+    pointer-events: all;
+  }
+  .win-message {
+    font-size: 24px;
+    color: #7ee787;
+    font-weight: bold;
+    margin-top: 21px;
+    animation: win-bounce 1.1s cubic-bezier(.7,1.3,.65,-0.1) infinite alternate;
+    background: #282c38;
+    padding: 14px 0 10px 0;
+    border-radius: 10px;
+    border: 1px solid #39486760;
+    box-shadow: 0 1px 7px #0002;
+    letter-spacing: 0.5px;
+    margin-bottom: 0;
+  }
+  @keyframes win-bounce { 0% { transform: scale(1);} 100% { transform: scale(1.07);} }
+  .sound-indicator { font-size: 20px; vertical-align: middle; margin-right: 5px; }
+  @media (max-width: 420px) {
+    .container { padding: 10px;}
+    .tile, .empty, .option { font-size: calc(6vw); }
+  }
+</style>
+</head>
+<body>
+<div class="center-viewport">
+  <div class="container">
+    <h1>Double Gap Puzzle</h1>
+    <div class="controls">
+      <span class="move-counter" id="moveCount">Moves: 0</span>
+      <span class="timer" id="timer">Time: 00:00</span>
+      <button class="btn" id="shuffleBtn">Shuffle</button>
+      <button class="btn" id="solveBtn">Show Order</button>
+      <button class="btn" id="soundBtn"><span class="sound-indicator" id="soundIcon">🔊</span>Sound</button>
+    </div>
+    <div id="grid" class="grid"></div>
+    <div id="winMessage" class="win-message" style="display:none;">🎉 You solved the puzzle! 🎉</div>
+    <audio id="moveSound" src="https://cdn.pixabay.com/audio/2022/03/15/audio_115b9f2a0e.mp3" preload="auto"></audio>
+  </div>
+</div>
+
+<script>
+const grid = document.getElementById('grid');
+const moveCountSpan = document.getElementById('moveCount');
+const winMessage = document.getElementById('winMessage');
+const shuffleBtn = document.getElementById('shuffleBtn');
+const solveBtn = document.getElementById('solveBtn');
+const moveSound = document.getElementById('moveSound');
+const soundBtn = document.getElementById('soundBtn');
+const soundIcon = document.getElementById('soundIcon');
+const timerSpan = document.getElementById('timer');
+
+let tiles = [], selectedTile = null, optionElements = [];
+let moveCount = 0, soundEnabled = true, timer = 0, timerInterval = null, timerRunning = false;
+
+function initGrid(shuffle=false){
+  tiles = []; for(let i=1;i<=14;i++) tiles.push(i); tiles.push(null,null);
+  if(shuffle) shuffleTiles();
+  moveCount = 0; updateGrid(); winMessage.style.display='none'; updateMoveCounter(); resetTimer();
+  adjustGridSize();
+}
+
+function shuffleTiles(){
+  do { 
+    for(let i=tiles.length-1;i>0;i--){
+      let j=Math.floor(Math.random()*(i+1));
+      [tiles[i],tiles[j]]=[tiles[j],tiles[i]];
+    }
+  } while(!isSolvable(tiles)||isSolved());
+}
+
+function isSolvable(arr){
+  let invCount=0,temp=arr.slice();
+  for(let i=0;i<temp.length;i++) 
+    for(let j=i+1;j<temp.length;j++) 
+      if(temp[i]&&temp[j]&&temp[i]>temp[j]) invCount++;
+  return invCount%2===0;
+}
+
+function isSolved(){ 
+  for(let i=0;i<14;i++) if(tiles[i]!==i+1) return false; 
+  return tiles[14]===null && tiles[15]===null;
+}
+
+function updateGrid(){
+  grid.innerHTML='';
+  tiles.forEach((num,i)=>{
+    const tile=document.createElement('div'); tile.dataset.index=i;
+    if(num){ tile.className='tile'; if(selectedTile===i) tile.classList.add('selected'); tile.textContent=num; tile.onclick=()=>handleTileClick(i);}
+    else tile.className='empty';
+    grid.appendChild(tile);
+  });
+  drawOptions();
+  adjustGridSize();
+  if(isSolved()){ winMessage.style.display='block'; stopTimer(); }
+}
+
+function handleTileClick(index){
+  if(isSolved()) return;
+  const neighbors=getNeighbors(index).filter(n=>tiles[n]===null);
+  clearSelection();
+  if(neighbors.length===1) moveTile(index,neighbors[0]);
+  else if(neighbors.length>1){ selectedTile=index; updateGrid();}
+  if(!timerRunning) startTimer();
+}
+
+function moveTile(from,to){
+  tiles[to]=tiles[from]; tiles[from]=null; selectedTile=null; clearSelection();
+  moveCount++; updateMoveCounter(); updateGrid();
+  if(soundEnabled){ moveSound.currentTime=0; moveSound.play();}
+  if(!timerRunning) startTimer();
+}
+
+function clearSelection(){ selectedTile=null; optionElements.forEach(opt=>opt.remove()); optionElements=[];}
+
+function drawOptions(){
+  optionElements.forEach(opt=>opt.remove()); optionElements=[];
+  if(selectedTile!==null){
+    const neighbors=getNeighbors(selectedTile).filter(n=>tiles[n]===null);
+    showOptions(neighbors,selectedTile);
+  }
+}
+
+function showOptions(neighbors,fromIndex){
+  neighbors.forEach(n=>{
+    const emptyTileElem=grid.children[n]; if(!emptyTileElem) return;
+    const option=document.createElement('div'); option.className='option';
+    option.onclick=()=>moveTile(fromIndex,n);
+    emptyTileElem.appendChild(option); optionElements.push(option);
+  });
+}
+
+function getNeighbors(index){
+  const row=Math.floor(index/4), col=index%4; let neighbors=[];
+  if(row>0) neighbors.push(index-4); if(row<3) neighbors.push(index+4);
+  if(col>0) neighbors.push(index-1); if(col<3) neighbors.push(index+1);
+  return neighbors;
+}
+
+function updateMoveCounter(){ moveCountSpan.textContent=`Moves: ${moveCount}`; }
+function resetTimer(){ timer=0; timerSpan.textContent="Time: 00:00"; stopTimer(); timerRunning=false; }
+function startTimer(){ if(timerRunning) return; timerRunning=true; timerInterval=setInterval(()=>{ timer++; timerSpan.textContent="Time: "+formatTime(timer); },1000);}
+function stopTimer(){ timerRunning=false; if(timerInterval) clearInterval(timerInterval); timerInterval=null; }
+function formatTime(sec){ const m=String(Math.floor(sec/60)).padStart(2,'0'); const s=String(sec%60).padStart(2,'0'); return `${m}:${s}`; }
+
+shuffleBtn.onclick=()=>initGrid(true);
+soundBtn.onclick=()=>{ soundEnabled=!soundEnabled; soundIcon.textContent=soundEnabled?"🔊":"🔇"; if(!soundEnabled) moveSound.pause(); }
+solveBtn.onclick=()=>{ tiles=[]; for(let i=1;i<=14;i++) tiles.push(i); tiles.push(null,null); updateGrid(); }
+
+function adjustGridSize(){
+  const gridWidth = Math.min(window.innerWidth*0.9, 600);
+  const tileSize = (gridWidth - (3*gridWidth*0.015))/4;
+  document.querySelectorAll('.tile, .empty, .option').forEach(t=>{
+    t.style.width = t.style.height = tileSize + 'px';
+    t.style.fontSize = Math.min(35, tileSize*0.4)+'px';
+  });
+  grid.style.width = grid.style.height = gridWidth + 'px';
+}
+
+window.addEventListener('resize', adjustGridSize);
+
+initGrid(true);
+</script>
+</body>
+</html>
